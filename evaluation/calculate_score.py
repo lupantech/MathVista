@@ -97,7 +97,8 @@ def normalize_extracted_answer(
 
     elif answer_type == 'integer':
         try:
-            normalized_extraction = str(int(float(extraction)))
+            value = float(extraction)
+            normalized_extraction = str(int(value)) if value.is_integer() else None
         except Exception:
             normalized_extraction = None
 
