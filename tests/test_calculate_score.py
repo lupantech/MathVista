@@ -1,5 +1,11 @@
+import json
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+from evaluation import calculate_score as cs
 from evaluation.calculate_score import normalize_extracted_answer, safe_equal
 
 
@@ -21,6 +27,67 @@ class IntegerAnswerTests(unittest.TestCase):
 
     def test_unparseable_extraction_is_none(self):
         self.assertIsNone(normalize_extracted_answer('abc', [], 'free_form', 'integer', None))
+
+
+def _problem(pid, extraction):
+    metadata = {
+        'question_type': 'multi_choice',
+        'answer_type': 'text',
+        'language': 'en',
+        'source': 's',
+        'category': 'c',
+        'task': 't',
+        'context': 'x',
+        'grade': 'g1',
+        'skills': ['k'],
+    }
+    return {
+        'pid': pid,
+        'choices': ['Yes', 'No'],
+        'question_type': 'multi_choice',
+        'answer_type': 'text',
+        'precision': None,
+        'extraction': extraction,
+        'answer': 'Yes',
+        'metadata': metadata,
+    }
+
+
+class MaxNumProblemsTests(unittest.TestCase):
+    def test_breakdown_uses_only_the_scored_problems(self):
+        results = {str(i): _problem(str(i), 'A') for i in range(1, 5)}
+        with tempfile.TemporaryDirectory() as out:
+            Path(out, 'r.json').write_text(json.dumps(results))
+            argv = [
+                'x',
+                '--output_dir',
+                out,
+                '--output_file',
+                'r.json',
+                '--score_file',
+                's.json',
+                '--max_num_problems',
+                '2',
+            ]
+            with mock.patch.object(sys, 'argv', argv), mock.patch.object(cs, 'load_dataset', lambda *a, **k: []):
+                cs.main()
+            scores = json.loads(Path(out, 's.json').read_text())
+        self.assertEqual(scores['average']['total'], 2)
+        self.assertEqual(scores['grade']['g1']['total'], 2)
+        self.assertEqual(scores['grade']['g1']['accuracy'], scores['average']['accuracy'])
+        # every breakdown (including the list-valued 'skills') covers the same two problems
+        for key in (
+            'question_type',
+            'answer_type',
+            'language',
+            'source',
+            'category',
+            'task',
+            'context',
+            'grade',
+            'skills',
+        ):
+            self.assertEqual(sum(v['total'] for v in scores[key].values()), 2, key)
 
 
 if __name__ == '__main__':
