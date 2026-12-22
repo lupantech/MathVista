@@ -259,6 +259,8 @@ def main():
     scores = {"average": {"accuracy": accuracy, "correct": correct, "total": total}}
 
     # [3] Calculate the fine-grained accuracy scores
+    # use the same problems as the average above (--max_num_problems limits test_pids)
+    results = {pid: results[pid] for pid in test_pids}
     # merge the 'metadata' attribute into the data
     for pid in results:
         results[pid].update(results[pid].pop('metadata'))
