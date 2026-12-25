@@ -53,6 +53,33 @@ def _problem(pid, extraction):
     }
 
 
+class GainTests(unittest.TestCase):
+    def test_low_percentage_and_accuracy_only_baselines(self):
+        score = {'accuracy': 0.105}
+        self.assertEqual(cs.accuracy_gain(score, {'accuracy': '0.50', 'correct': 1, 'total': 200}), 0.1)
+        self.assertEqual(cs.accuracy_gain(score, {'accuracy': 0.245}), -0.14)
+
+    def test_gain_uses_the_same_scale_for_legacy_and_current_scores(self):
+        results = {'1': _problem('1', 'A'), '2': _problem('2', 'B')}
+        with tempfile.TemporaryDirectory() as out:
+            root = Path(out)
+            (root / 'r.json').write_text(json.dumps(results))
+            argv = ['x', '--output_dir', out, '--output_file', 'r.json', '--score_file', 's.json']
+            with mock.patch.object(cs, 'load_dataset', return_value=[]):
+                with mock.patch.object(sys, 'argv', argv):
+                    cs.main()
+                baseline = json.loads((root / 's.json').read_text())
+                for accuracy in ('50.00', 0.5):
+                    baseline['average']['accuracy'] = accuracy
+                    baseline['grade']['g1']['accuracy'] = accuracy
+                    (root / 'base.json').write_text(json.dumps(baseline))
+                    with mock.patch.object(sys, 'argv', argv + ['--caculate_gain', '--random_file', 'base.json']):
+                        cs.main()
+                    scores = json.loads((root / 's.json').read_text())
+                    self.assertEqual(scores['average']['acc_gain'], 0.0)
+                    self.assertEqual(scores['grade']['g1']['acc_gain'], '0.0')
+
+
 class MaxNumProblemsTests(unittest.TestCase):
     def test_breakdown_uses_only_the_scored_problems(self):
         results = {str(i): _problem(str(i), 'A') for i in range(1, 5)}
