@@ -387,7 +387,7 @@ Integration notes:
 
 - Dataset and split: EvalScope uses the ModelScope mirror `evalscope/MathVista`; the default evaluation split is `testmini` with 1,000 examples, using 0-shot prompting.
 - Answer handling and scoring: multiple-choice samples are scored by option label; free-form answers are extracted with EvalScope's math parser and scored with EvalScope numeric-equivalence accuracy.
-- Score parity: no same-prediction score-parity report against the official MathVista evaluator is included yet.
+- On the 540 multiple-choice items in [Bard's archived testmini results](results/bard/output_bard.json), the [official scorer](evaluation/calculate_score.py) and [EvalScope's rule scorer](https://github.com/modelscope/evalscope/blob/b460abfaed70716c7fd43736e4809750f232728c/evalscope/benchmarks/math_vista/math_vista_adapter.py) agreed on 523 grades using the same saved `extraction` strings. They agreed on all 508 single-letter answers. Of the other 32 strings, the official scorer accepted 17 and EvalScope parsed none. This check excludes free-form questions and extraction from raw responses.
 - Known differences and limitations: prompts, answer extraction, and score normalization may differ from the official three-stage MathVista evaluation pipeline. Use the official evaluator and leaderboard submission flow for leaderboard-equivalent results.
 
 EvalScope guide: https://evalscope.readthedocs.io/en/latest/benchmarks/math_vista.html
