@@ -143,6 +143,15 @@ def get_acc_with_contion(res_pd, key, value):
     return len(correct_pd), len(total_pd), acc
 
 
+def accuracy_gain(score, baseline):
+    # Archived reports store percentages, current reports store fractions.
+    if 'correct' in baseline and baseline.get('total'):
+        baseline_accuracy = baseline['correct'] / baseline['total']
+    else:
+        baseline_accuracy = float(baseline['accuracy'])
+    return round(score['accuracy'] - baseline_accuracy, 2)
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
     # input
@@ -305,18 +314,15 @@ def main():
     # [4] Calculate the score gains over random guess
     if args.caculate_gain:
         random_file = os.path.join(args.output_dir, args.random_file)
-        random_scores = json.load(open(random_file))
+        random_scores = read_json(random_file)
 
         logging.info("Calculating the score gains...")
         for key in scores:
             if key == 'average':
-                gain = round(float(scores[key]['accuracy']) - float(random_scores[key]['accuracy']), 2)
-                scores[key]['acc_gain'] = gain
+                scores[key]['acc_gain'] = accuracy_gain(scores[key], random_scores[key])
             else:
                 for sub_key in scores[key]:
-                    gain = round(
-                        float(scores[key][sub_key]['accuracy']) - float(random_scores[key][sub_key]['accuracy']), 2
-                    )
+                    gain = accuracy_gain(scores[key][sub_key], random_scores[key][sub_key])
                     scores[key][sub_key]['acc_gain'] = str(gain)
 
     metrics_str = get_full_metrics_str(scores)
